@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汽车品牌用户满意度调研数据管理系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<style>
+:root {
+  --sidebar-bg: #1a2744;
+  --sidebar-hover: #243356;
+  --sidebar-active: #2d4373;
+  --accent: #4e8cff;
+  --card1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --card2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --card3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --card4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  --body-bg: #f0f2f5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--body-bg); display: flex; min-height: 100vh; }
+/* ── 侧边栏 ── */
+.sidebar { width: 250px; min-width: 250px; background: var(--sidebar-bg); color: #c8d6e5; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 1000; transition: transform 0.3s; }
+.sidebar-brand { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sidebar-brand h2 { font-size: 1.1rem; font-weight: 700; color: #fff; margin: 0; }
+.sidebar-brand i { color: var(--accent); margin-right: 8px; }
+.sidebar-nav { flex: 1; padding: 12px 0; }
+.sidebar-nav a { display: flex; align-items: center; padding: 13px 24px; color: #a0b4cc; text-decoration: none; font-size: .93rem; transition: all .2s; border-left: 3px solid transparent; }
+.sidebar-nav a:hover { background: var(--sidebar-hover); color: #e0e8f0; }
+.sidebar-nav a.active { background: var(--sidebar-active); color: #fff; border-left-color: var(--accent); }
+.sidebar-nav a i { width: 22px; margin-right: 10px; text-align: center; }
+/* ── 内容区 ── */
+.main-content { margin-left: 250px; flex: 1; padding: 28px 32px; overflow-y: auto; min-height: 100vh; }
+.page { display: none; }
+.page.active { display: block; }
+.page-title { font-size: 1.5rem; font-weight: 700; color: #1a2744; margin-bottom: 24px; }
+/* ── 卡片 ── */
+.stat-card { border-radius: 14px; padding: 24px 20px; color: #fff; position: relative; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,.1); }
+.stat-card .stat-icon { position: absolute; right: 18px; bottom: 14px; font-size: 3rem; opacity: .25; }
+.stat-card .stat-value { font-size: 2rem; font-weight: 700; }
+.stat-card .stat-label { font-size: .87rem; opacity: .85; margin-top: 2px; }
+/* ── 图表容器 ── */
+.chart-box { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 20px; }
+.chart-box h5 { font-size: 1rem; font-weight: 600; color: #333; margin-bottom: 16px; }
+.chart-wrap { position: relative; width: 100%; }
+.chart-wrap canvas { width: 100% !important; }
+/* ── 国别按钮组 ── */
+.country-btn-group .btn { border-radius: 20px; padding: 6px 20px; margin: 0 4px; }
+.country-btn-group .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* ── 表格 ── */
+.table-sortable th { cursor: pointer; user-select: none; white-space: nowrap; }
+.table-sortable th:hover { color: var(--accent); }
+.table-sortable th i { margin-left: 4px; font-size: .7rem; }
+/* ── 热力图 ── */
+.heatmap-cell { display: inline-block; width: 100%; height: 100%; text-align: center; font-size: .75rem; font-weight: 600; }
+/* ── 表单步骤 ── */
+.step-indicator { display: flex; justify-content: center; margin-bottom: 28px; }
+.step-dot { width: 36px; height: 36px; border-radius: 50%; background: #dee2e6; color: #6c757d; display: flex; align-items: center; justify-content: center; font-weight: 700; margin: 0 24px; position: relative; transition: all .3s; }
+.step-dot.active { background: var(--accent); color: #fff; }
+.step-dot.done { background: #28a745; color: #fff; }
+.step-dot::after { content: ''; position: absolute; top: 50%; left: 100%; width: 48px; height: 2px; background: #dee2e6; }
+.step-dot:last-child::after { display: none; }
+.step-dot.done::after { background: #28a745; }
+.form-step { display: none; }
+.form-step.active { display: block; }
+/* ── 滑块显示 ── */
+.range-value { display: inline-block; width: 36px; text-align: center; font-weight: 700; color: var(--accent); }
+/* ── 成功动画 ── */
+@keyframes successPop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
+.success-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+.success-box { background: #fff; border-radius: 20px; padding: 48px; text-align: center; animation: successPop .5s ease; }
+.success-box i { font-size: 4rem; color: #28a745; margin-bottom: 16px; }
+/* ── 响应式 ── */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; }
+  .mobile-toggle { display: block !important; }
+}
+.mobile-toggle { display: none; position: fixed; top: 12px; left: 12px; z-index: 1100; background: var(--sidebar-bg); color: #fff; border: none; border-radius: 8px; padding: 8px 12px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ 移动端菜单按钮 ═══════════ -->
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
+
+<!-- ═══════════ 左侧导航 ═══════════ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h2><i class="fas fa-chart-pie"></i>汽车满意度分析系统</h2>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#" data-page="overview" class="active"><i class="fas fa-tachometer-alt"></i>数据概览</a>
+    <a href="#" data-page="brand"><i class="fas fa-medal"></i>品牌对比</a>
+    <a href="#" data-page="quality"><i class="fas fa-chart-radar"></i>质量分析</a>
+    <a href="#" data-page="complaint"><i class="fas fa-exclamation-triangle"></i>抱怨分析</a>
+    <a href="#" data-page="survey"><i class="fas fa-edit"></i>问卷录入</a>
+  </div>
+</nav>
+
+<!-- ═══════════ 右侧内容区 ═══════════ -->
+<div class="main-content" id="mainContent">
+
+<!-- ─── 页面1：数据概览 ─── -->
+<div class="page active" id="page-overview">
+  <div class="page-title"><i class="fas fa-tachometer-alt me-2"></i>数据概览</div>
+  <div class="row g-3 mb-4" id="statCards"></div>
+  <div class="row">
+    <div class="col-lg-7"><div class="chart-box"><h5>品牌满意度排名</h5><div class="chart-wrap"><canvas id="chartRanking"></canvas></div></div></div>
+    <div class="col-lg-5"><div class="chart-box"><h5>三类品牌核心指标对比</h5><div class="chart-wrap"><canvas id="chartTypeComp"></canvas></div></div></div>
+  </div>
+</div>
+
+<!-- ─── 页面2：品牌对比 ─── -->
+<div class="page" id="page-brand">
+  <div class="page-title"><i class="fas fa-medal me-2"></i>品牌对比</div>
+  <div class="row mb-3">
+    <div class="col-md-3"><label class="form-label fw-semibold">品牌类型</label><select class="form-select" id="brandFilter"><option value="全部">全部</option><option value="豪华品牌">豪华品牌</option><option value="合资品牌">合资品牌</option><option value="自主品牌">自主品牌</option></select></div>
+    <div class="col-md-3"><label class="form-label fw-semibold">排序方式</label><select class="form-select" id="sortMetric"><option value="avg_satisfaction">满意度</option><option value="avg_loyalty">忠诚度</option><option value="avg_perceived_value">感知价值</option></select></div>
+  </div>
+  <div class="chart-box"><div class="table-responsive"><table class="table table-hover table-sortable" id="brandTable"><thead><tr><th>品牌</th><th>类型</th><th>国别</th><th>满意度 <i class="fas fa-sort"></i></th><th>忠诚度 <i class="fas fa-sort"></i></th><th>感知价值 <i class="fas fa-sort"></i></th><th>样本量 <i class="fas fa-sort"></i></th><th>抱怨率 <i class="fas fa-sort"></i></th></tr></thead><tbody></tbody></table></div></div>
+  <div class="chart-box"><h5>品牌雷达图对比 <small class="text-muted">(点击表格行选中，最多3个)</small></h5><div class="chart-wrap" style="height:480px"><canvas id="chartBrandRadar"></canvas></div></div>
+</div>
+
+<!-- ─── 页面3：质量分析 ─── -->
+<div class="page" id="page-quality">
+  <div class="page-title"><i class="fas fa-chart-radar me-2"></i>质量分析</div>
+  <div class="country-btn-group mb-3" id="countryBtns"></div>
+  <div class="row">
+    <div class="col-lg-6"><div class="chart-box"><h5>实际 vs 预期 质量雷达图</h5><div class="chart-wrap"><canvas id="chartQualityRadar"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="chart-box"><h5>实际-预期差值 <small class="text-muted">(正值=超出预期)</small></h5><div class="chart-wrap"><canvas id="chartQualityGap"></canvas></div></div></div>
+  </div>
+  <div class="chart-box"><h5>品牌 × 子系统 故障率热力图</h5><div class="table-responsive" id="heatmapContainer"></div></div>
+</div>
+
+<!-- ─── 页面4：抱怨分析 ─── -->
+<div class="page" id="page-complaint">
+  <div class="page-title"><i class="fas fa-exclamation-triangle me-2"></i>抱怨分析</div>
+  <div class="row">
+    <div class="col-lg-5"><div class="chart-box"><h5>抱怨率分布</h5><div class="chart-wrap"><canvas id="chartComplaintPie"></canvas></div></div></div>
+    <div class="col-lg-7"><div class="chart-box"><h5>有无抱怨用户 — 满意度与忠诚度对比</h5><div class="chart-wrap"><canvas id="chartComplaintBar"></canvas></div></div></div>
+  </div>
+  <div class="chart-box"><h5>满意度分布</h5><div class="chart-wrap"><canvas id="chartSatDist"></canvas></div></div>
+</div>
+
+<!-- ─── 页面5：问卷录入 ─── -->
+<div class="page" id="page-survey">
+  <div class="page-title"><i class="fas fa-edit me-2"></i>问卷录入</div>
+  <div class="step-indicator">
+    <div class="step-dot active" id="stepDot1">1</div>
+    <div class="step-dot" id="stepDot2">2</div>
+    <div class="step-dot" id="stepDot3">3</div>
+  </div>
+  <div class="chart-box" style="max-width:700px;margin:0 auto">
+    <form id="surveyForm">
+      <!-- Step 1 -->
+      <div class="form-step active" id="step1">
+        <h5 class="mb-3">基本信息</h5>
+        <div class="mb-3"><label class="form-label">品牌</label><select class="form-select" id="fBrand" required><option value="">请选择品牌</option></select></div>
+        <div class="mb-3"><label class="form-label">问卷类型</label>
+          <div class="d-flex gap-3">
+            <div class="form-check"><input class="form-check-input" type="radio" name="surveyType" value="整车" id="stVehicle" checked><label class="form-check-label" for="stVehicle">整车</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="surveyType" value="销售"><label class="form-check-label" for="stSales">销售</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="surveyType" value="售后"><label class="form-check-label" for="stAfter">售后</label></div>
+          </div>
+        </div>
+        <div class="mb-3"><label class="form-label">性别</label><select class="form-select" id="fGender"><option value="男">男</option><option value="女">女</option></select></div>
+        <div class="text-end"><button type="button" class="btn btn-primary" onclick="nextStep(2)">下一步 <i class="fas fa-arrow-right"></i></button></div>
+      </div>
+      <!-- Step 2 -->
+      <div class="form-step" id="step2">
+        <h5 class="mb-3">品牌感知评价</h5>
+        <div class="row">
+          <div class="col-6 mb-3"><label class="form-label">满意度 <span class="range-value" id="vSat">8</span></label><input type="range" class="form-range" min="1" max="10" value="8" id="fSat" oninput="document.getElementById('vSat').textContent=this.value"></div>
+          <div class="col-6 mb-3"><label class="form-label">忠诚度 <span class="range-value" id="vLoy">7</span></label><input type="range" class="form-range" min="1" max="10" value="7" id="fLoy" oninput="document.getElementById('vLoy').textContent=this.value"></div>
+          <div class="col-6 mb-3"><label class="form-label">感知价值 <span class="range-value" id="vPv">7</span></label><input type="range" class="form-range" min="1" max="10" value="7" id="fPv" oninput="document.getElementById('vPv').textContent=this.value"></div>
+          <div class="col-6 mb-3"><label class="form-label">感知质量 <span class="range-value" id="vPq">8</span></label><input type="range" class="form-range" min="1" max="10" value="8" id="fPq" oninput="document.getElementById('vPq').textContent=this.value"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">是否抱怨</label><select class="form-select" id="fComplaint" onchange="document.getElementById('complaintReasonGroup').style.display=this.value==='1'?'block':'none'"><option value="0">未抱怨</option><option value="1">已抱怨</option></select></div>
+        <div class="mb-3" id="complaintReasonGroup" style="display:none"><label class="form-label">抱怨原因</label><textarea class="form-control" id="fComplaintReason" rows="2" placeholder="请描述抱怨原因"></textarea></div>
+        <div class="d-flex justify-content-between"><button type="button" class="btn btn-outline-secondary" onclick="prevStep(1)"><i class="fas fa-arrow-left"></i> 上一步</button><button type="button" class="btn btn-primary" onclick="nextStep(3)">下一步 <i class="fas fa-arrow-right"></i></button></div>
+      </div>
+      <!-- Step 3 -->
+      <div class="form-step" id="step3">
+        <h5 class="mb-3">质量可靠性评分 <small class="text-muted">(仅整车问卷)</small></h5>
+        <div id="qualitySliders"></div>
+        <div class="d-flex justify-content-between mt-3"><button type="button" class="btn btn-outline-secondary" onclick="prevStep(2)"><i class="fas fa-arrow-left"></i> 上一步</button><button type="submit" class="btn btn-success"><i class="fas fa-check-circle"></i> 提交</button></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+</div><!-- /main-content -->
+
+<!-- ═══════════ 成功动画 ═══════════ -->
+<div class="success-overlay" id="successOverlay" style="display:none">
+  <div class="success-box"><i class="fas fa-check-circle d-block"></i><h3>提交成功！</h3><p class="text-muted">问卷数据已保存</p><button class="btn btn-primary" onclick="closeSuccess()">继续录入</button></div>
+</div>
+
+<!-- ═══════════ JS 库 ═══════════ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  全局变量
+// ═══════════════════════════════════════════════════════════════
+const USE_MOCK_DATA = true;
+const API_BASE = '/api';
+let currentPage = 'overview';
+let brandRadarChart = null;
+let selectedBrands = new Set();
+
+// ═══════════════════════════════════════════════════════════════
+//  Mock 数据 — 与真实API返回结构完全一致
+// ═══════════════════════════════════════════════════════════════
+const MOCK = {
+  overview: {
+    total_surveys: 24261, total_brands: 44,
+    brand_types: {"合资品牌":11013,"自主品牌":7932,"豪华品牌":5316},
+    survey_types: {"整车":16907,"售后":4059,"销售":3295}
+  },
+  brands: (function() {
+    // 前15个精心设定的品牌 + 后29个程序化生成 = 完整44品牌
+    const base = [
+      {brand_name:"车型_1",brand_type:"豪华品牌",brand_country:"德系",avg_satisfaction:8.42,avg_loyalty:8.10,avg_perceived_value:8.15,sample_count:680,complaint_rate:9.41,total_complaints:64,avg_perceived_quality:8.30,avg_brand_image:8.16},
+      {brand_name:"车型_2",brand_type:"豪华品牌",brand_country:"德系",avg_satisfaction:8.28,avg_loyalty:7.95,avg_perceived_value:7.98,sample_count:620,complaint_rate:10.32,total_complaints:64,avg_perceived_quality:8.12,avg_brand_image:8.02},
+      {brand_name:"车型_3",brand_type:"豪华品牌",brand_country:"德系",avg_satisfaction:8.15,avg_loyalty:7.82,avg_perceived_value:7.85,sample_count:550,complaint_rate:11.45,total_complaints:63,avg_perceived_quality:8.01,avg_brand_image:7.90},
+      {brand_name:"车型_4",brand_type:"合资品牌",brand_country:"日系",avg_satisfaction:8.13,avg_loyalty:7.91,avg_perceived_value:7.93,sample_count:950,complaint_rate:9.26,total_complaints:88,avg_perceived_quality:8.08,avg_brand_image:7.97},
+      {brand_name:"车型_5",brand_type:"合资品牌",brand_country:"日系",avg_satisfaction:8.05,avg_loyalty:7.78,avg_perceived_value:7.82,sample_count:920,complaint_rate:9.89,total_complaints:91,avg_perceived_quality:7.95,avg_brand_image:7.86},
+      {brand_name:"车型_6",brand_type:"合资品牌",brand_country:"日系",avg_satisfaction:7.98,avg_loyalty:7.65,avg_perceived_value:7.70,sample_count:880,complaint_rate:10.57,total_complaints:93,avg_perceived_quality:7.84,avg_brand_image:7.75},
+      {brand_name:"车型_7",brand_type:"合资品牌",brand_country:"德系",avg_satisfaction:7.85,avg_loyalty:7.52,avg_perceived_value:7.58,sample_count:850,complaint_rate:12.12,total_complaints:103,avg_perceived_quality:7.72,avg_brand_image:7.64},
+      {brand_name:"车型_8",brand_type:"合资品牌",brand_country:"德系",avg_satisfaction:7.72,avg_loyalty:7.40,avg_perceived_value:7.45,sample_count:810,complaint_rate:13.21,total_complaints:107,avg_perceived_quality:7.61,avg_brand_image:7.52},
+      {brand_name:"车型_9",brand_type:"合资品牌",brand_country:"美系",avg_satisfaction:7.55,avg_loyalty:7.28,avg_perceived_value:7.33,sample_count:780,complaint_rate:14.49,total_complaints:113,avg_perceived_quality:7.45,avg_brand_image:7.38},
+      {brand_name:"车型_10",brand_type:"合资品牌",brand_country:"美系",avg_satisfaction:7.42,avg_loyalty:7.15,avg_perceived_value:7.20,sample_count:750,complaint_rate:15.60,total_complaints:117,avg_perceived_quality:7.32,avg_brand_image:7.25},
+      {brand_name:"车型_11",brand_type:"合资品牌",brand_country:"韩系",avg_satisfaction:7.30,avg_loyalty:7.02,avg_perceived_value:7.08,sample_count:720,complaint_rate:16.81,total_complaints:121,avg_perceived_quality:7.20,avg_brand_image:7.12},
+      {brand_name:"车型_12",brand_type:"自主品牌",brand_country:"自主品牌",avg_satisfaction:7.18,avg_loyalty:6.89,avg_perceived_value:6.98,sample_count:1050,complaint_rate:18.48,total_complaints:194,avg_perceived_quality:7.05,avg_brand_image:6.98},
+      {brand_name:"车型_13",brand_type:"自主品牌",brand_country:"自主品牌",avg_satisfaction:6.98,avg_loyalty:6.72,avg_perceived_value:6.78,sample_count:1020,complaint_rate:20.10,total_complaints:205,avg_perceived_quality:6.88,avg_brand_image:6.80},
+      {brand_name:"车型_14",brand_type:"自主品牌",brand_country:"自主品牌",avg_satisfaction:6.82,avg_loyalty:6.55,avg_perceived_value:6.62,sample_count:980,complaint_rate:21.94,total_complaints:215,avg_perceived_quality:6.72,avg_brand_image:6.65},
+      {brand_name:"车型_15",brand_type:"自主品牌",brand_country:"自主品牌",avg_satisfaction:6.65,avg_loyalty:6.38,avg_perceived_value:6.45,sample_count:950,complaint_rate:23.68,total_complaints:225,avg_perceived_quality:6.55,avg_brand_image:6.48},
+    ];
+    // 剩余29个品牌的配置: [类型, 国别, 满意度基准]
+    const extra = [
+      ["豪华品牌","日系",8.30],["豪华品牌","日系",8.20],["豪华品牌","美系",8.05],
+      ["合资品牌","日系",7.90],["合资品牌","日系",7.78],["合资品牌","日系",7.65],
+      ["合资品牌","德系",7.68],["合资品牌","德系",7.55],["合资品牌","德系",7.40],
+      ["合资品牌","美系",7.35],["合资品牌","美系",7.22],
+      ["合资品牌","韩系",7.18],["合资品牌","韩系",7.05],["合资品牌","韩系",6.92],
+      ["合资品牌","欧洲其他",7.25],["合资品牌","欧洲其他",7.10],["合资品牌","欧洲其他",6.95],
+      ["自主品牌","自主品牌",7.10],["自主品牌","自主品牌",6.95],["自主品牌","自主品牌",6.80],
+      ["自主品牌","自主品牌",6.62],["自主品牌","自主品牌",6.48],["自主品牌","自主品牌",6.35],
+      ["自主品牌","自主品牌",6.20],["自主品牌","自主品牌",6.05],["自主品牌","自主品牌",5.92],
+      ["自主品牌","自主品牌",5.78],["自主品牌","自主品牌",5.62],["自主品牌","自主品牌",5.48],
+    ];
+    function rnd(b,s){return Math.round((b+(Math.random()-0.5)*s)*100)/100;}
+    for (let i=0; i<extra.length; i++) {
+      const [typ,ctry,sat] = extra[i];
+      const brandNum = 16+i;
+      const satVal = rnd(sat,0.25);
+      const loyVal = rnd(satVal-0.25,0.30);
+      const pvVal  = rnd(satVal-0.18,0.28);
+      const pqVal  = rnd(satVal+0.05,0.22);
+      const biVal  = rnd(satVal-0.10,0.24);
+      const sample = Math.floor(350+Math.random()*750);
+      const compRate = rnd(35-satVal*3.2,3);
+      const comps = Math.floor(sample*compRate/100);
+      base.push({
+        brand_name:`车型_${brandNum}`,brand_type:typ,brand_country:ctry,
+        avg_satisfaction:satVal,avg_loyalty:loyVal,avg_perceived_value:pvVal,
+        sample_count:sample,complaint_rate:compRate,total_complaints:comps,
+        avg_perceived_quality:pqVal,avg_brand_image:biVal
+      });
+    }
+    return base;
+  })(),
+  typeComp: [
+    {brand_type:"豪华品牌",sample_count:5316,avg_satisfaction:8.28,avg_loyalty:7.96,avg_perceived_value:7.99,avg_perceived_quality:8.14,avg_brand_image:8.03,complaint_rate:10.39},
+    {brand_type:"合资品牌",sample_count:11013,avg_satisfaction:7.75,avg_loyalty:7.46,avg_perceived_value:7.51,avg_perceived_quality:7.65,avg_brand_image:7.56,complaint_rate:12.64},
+    {brand_type:"自主品牌",sample_count:7932,avg_satisfaction:6.91,avg_loyalty:6.64,avg_perceived_value:6.71,avg_perceived_quality:6.80,avg_brand_image:6.73,complaint_rate:21.05},
+  ],
+  qualityRadar: {
+    labels:["智能座舱","智能驾驶辅助","发动机","行驶转向制动","内饰","车身外观","配置及操控设备","音响娱乐导航","空调","座椅","变速箱"],
+    datasets:[
+      {country:"日系",sample_count:7121,values:[8.1,7.9,8.3,8.0,7.8,8.2,7.7,7.5,8.1,8.0,8.2]},
+      {country:"自主品牌",sample_count:8352,values:[6.8,6.5,6.9,6.7,6.4,7.1,6.6,6.3,6.9,6.8,7.0]},
+      {country:"德系",sample_count:5506,values:[7.8,7.6,7.9,7.8,7.5,8.0,7.6,7.4,7.9,7.8,8.0]},
+      {country:"美系",sample_count:1916,values:[7.2,7.0,7.4,7.2,7.0,7.5,7.1,6.9,7.3,7.2,7.5]},
+      {country:"欧洲其他",sample_count:874,values:[7.5,7.3,7.7,7.5,7.2,7.8,7.4,7.1,7.6,7.5,7.7]},
+      {country:"韩系",sample_count:492,values:[7.0,6.8,7.2,7.0,6.7,7.3,6.9,6.7,7.1,7.0,7.3]},
+    ]
+  },
+  expectedQuality: { labels:["智能座舱","智能驾驶辅助","发动机","行驶转向制动","内饰","车身外观","配置及操控设备","音响娱乐导航","空调","座椅","变速箱"], actual:[7.4,7.2,7.6,7.3,7.0,7.6,7.1,6.9,7.4,7.3,7.6], expected:[7.8,7.6,8.0,7.7,7.5,8.1,7.5,7.3,7.8,7.7,8.0] },
+  complaints: [
+    {complaint_status:"无抱怨",respondent_count:20621,avg_loyalty:7.45,avg_satisfaction:7.68,avg_perceived_value:7.55,avg_perceived_quality:7.46},
+    {complaint_status:"有抱怨",respondent_count:3640,avg_loyalty:5.82,avg_satisfaction:5.95,avg_perceived_value:5.88,avg_perceived_quality:5.76},
+  ],
+  distribution: [
+    {score:1,count:52},{score:2,count:128},{score:3,count:356},{score:4,count:845},
+    {score:5,count:1890},{score:6,count:3420},{score:7,count:5620},{score:8,count:6210},
+    {score:9,count:3890},{score:10,count:1850},
+  ],
+  heatmap: {
+    subsystems:["智能座舱","智能驾驶辅助","发动机","行驶转向制动","内饰","车身外观","配置及操控设备","音响娱乐导航","空调","座椅","变速箱"],
+    brands:[
+      {name:"车型_4",type:"合资品牌",total:950},{name:"车型_12",type:"自主品牌",total:1050},{name:"车型_1",type:"豪华品牌",total:680},
+      {name:"车型_5",type:"合资品牌",total:920},{name:"车型_13",type:"自主品牌",total:1020},{name:"车型_2",type:"豪华品牌",total:620},
+      {name:"车型_7",type:"合资品牌",total:850},{name:"车型_14",type:"自主品牌",total:980},
+    ],
+    matrix:[
+      [0.12,0.08,0.05,0.10,0.15,0.07,0.18,0.22,0.09,0.11,0.06],
+      [0.35,0.28,0.18,0.30,0.42,0.20,0.48,0.55,0.25,0.32,0.19],
+      [0.08,0.05,0.03,0.06,0.10,0.04,0.12,0.15,0.05,0.07,0.04],
+      [0.15,0.10,0.06,0.12,0.18,0.08,0.21,0.25,0.11,0.14,0.07],
+      [0.40,0.32,0.20,0.35,0.48,0.22,0.52,0.60,0.28,0.38,0.22],
+      [0.10,0.06,0.04,0.08,0.12,0.05,0.14,0.18,0.07,0.09,0.05],
+      [0.18,0.12,0.07,0.15,0.22,0.10,0.25,0.30,0.14,0.18,0.09],
+      [0.45,0.35,0.22,0.38,0.52,0.25,0.58,0.65,0.32,0.42,0.25],
+    ]
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  工具函数
+// ═══════════════════════════════════════════════════════════════
+async function apiGet(path) {
+  if (USE_MOCK_DATA) return mockResponse(path);
+  const res = await fetch(API_BASE + path);
+  const json = await res.json();
+  if (json.code !== 200) throw new Error(json.message);
+  return json.data;
+}
+
+function mockResponse(path) {
+  const [base, qs] = path.split('?');
+  const params = new URLSearchParams(qs||'');
+  if (base === '/stats/overview') return MOCK.overview;
+  if (base === '/satisfaction/ranking') return MOCK.brands;
+  if (base === '/satisfaction/by-brand-type') {
+    const t = params.get('type');
+    return MOCK.brands.filter(b => !t || b.brand_type === t);
+  }
+  if (base === '/quality/radar') {
+    const c = params.get('country')||'日系';
+    const ds = MOCK.qualityRadar.datasets.find(d => d.country===c);
+    return {labels:MOCK.qualityRadar.labels, actual:ds?ds.values:null, sample_count:ds?ds.sample_count:0};
+  }
+  if (base === '/quality/radar/compare') return MOCK.qualityRadar;
+  if (base === '/complaints/analysis') return MOCK.complaints;
+  if (base === '/satisfaction/distribution') return MOCK.distribution;
+  if (base === '/fault/heatmap') return MOCK.heatmap;
+  return {};
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  导航切换
+// ═══════════════════════════════════════════════════════════════
+document.querySelectorAll('.sidebar-nav a').forEach(link => {
+  link.addEventListener('click', function(e) {
+    e.preventDefault();
+    const page = this.dataset.page;
+    document.querySelectorAll('.sidebar-nav a').forEach(l => l.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    currentPage = page;
+    document.querySelector('.sidebar').classList.remove('open');
+    renderPage(page);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  页面渲染调度
+// ═══════════════════════════════════════════════════════════════
+function renderPage(page) {
+  switch(page) {
+    case 'overview': renderOverview(); break;
+    case 'brand': renderBrand(); break;
+    case 'quality': renderQuality(); break;
+    case 'complaint': renderComplaint(); break;
+    case 'survey': renderSurveyForm(); break;
+  }
+}
+
+// ── 数据概览 ──────────────────────────────────────────────────
+function renderOverview() {
+  const ov = MOCK.overview;
+  const brands = MOCK.brands;
+  const avgSat = (brands.reduce((s,b)=>s+b.avg_satisfaction,0)/brands.length).toFixed(2);
+  const avgLoy = (brands.reduce((s,b)=>s+b.avg_loyalty,0)/brands.length).toFixed(2);
+  const cards = [
+    {icon:'fa-users', label:'总样本量', value:ov.total_surveys.toLocaleString(), bg:'var(--card1)'},
+    {icon:'fa-building', label:'覆盖品牌数', value:brands.length, bg:'var(--card2)'},
+    {icon:'fa-smile', label:'平均满意度', value:avgSat, bg:'var(--card3)'},
+    {icon:'fa-heart', label:'平均忠诚度', value:avgLoy, bg:'var(--card4)'},
+  ];
+  document.getElementById('statCards').innerHTML = cards.map(c =>
+    `<div class="col-6 col-xl-3"><div class="stat-card" style="background:${c.bg}"><div class="stat-value">${c.value}</div><div class="stat-label">${c.label}</div><div class="stat-icon"><i class="fas ${c.icon}"></i></div></div></div>`
+  ).join('');
+
+  // 品牌满意度排名横向柱状图
+  const sortedBrands = [...MOCK.brands].sort((a,b) => a.avg_satisfaction - b.avg_satisfaction);
+  const typeColors = {'豪华品牌':'#764ba2','合资品牌':'#4e8cff','自主品牌':'#43e97b'};
+  new Chart(document.getElementById('chartRanking'), {
+    type: 'bar', data: { labels: sortedBrands.map(b=>b.brand_name), datasets: [{ data: sortedBrands.map(b=>b.avg_satisfaction), backgroundColor: sortedBrands.map(b=>typeColors[b.brand_type]), borderRadius: 4 }] },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{min:5,max:9,title:{display:true,text:'平均满意度'}}}, layout:{padding:{right:10}} }
+  });
+
+  // 三类品牌指标分组柱状图
+  const tc = MOCK.typeComp;
+  new Chart(document.getElementById('chartTypeComp'), {
+    type: 'bar', data: { labels:tc.map(t=>t.brand_type), datasets:[
+      {label:'满意度',data:tc.map(t=>t.avg_satisfaction),backgroundColor:'#667eea'},
+      {label:'忠诚度',data:tc.map(t=>t.avg_loyalty),backgroundColor:'#f5576c'},
+      {label:'感知价值',data:tc.map(t=>t.avg_perceived_value),backgroundColor:'#4facfe'},
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{y:{min:5,max:9}} }
+  });
+}
+
+// ── 品牌对比 ──────────────────────────────────────────────────
+function renderBrand() {
+  renderBrandTable();
+  document.getElementById('brandFilter').onchange = renderBrandTable;
+  document.getElementById('sortMetric').onchange = renderBrandTable;
+  // 初始化默认选中
+  selectedBrands.clear();
+  selectedBrands.add('车型_4'); selectedBrands.add('车型_12');
+  renderBrandRadar();
+}
+
+function renderBrandTable() {
+  const filter = document.getElementById('brandFilter').value;
+  const sortBy = document.getElementById('sortMetric').value;
+  let brands = MOCK.brands.filter(b => filter==='全部' || b.brand_type===filter);
+  brands.sort((a,b) => b[sortBy] - a[sortBy]);
+
+  const tbody = document.querySelector('#brandTable tbody');
+  tbody.innerHTML = brands.map(b => {
+    const sel = selectedBrands.has(b.brand_name) ? 'table-primary' : '';
+    return `<tr class="${sel} brand-row" data-brand="${b.brand_name}" style="cursor:pointer">
+      <td>${b.brand_name}</td><td>${b.brand_type}</td><td>${b.brand_country}</td>
+      <td>${b.avg_satisfaction}</td><td>${b.avg_loyalty}</td><td>${b.avg_perceived_value}</td>
+      <td>${b.sample_count}</td><td>${b.complaint_rate}%</td></tr>`;
+  }).join('');
+
+  document.querySelectorAll('.brand-row').forEach(row => {
+    row.addEventListener('click', function() {
+      const bn = this.dataset.brand;
+      if (selectedBrands.has(bn)) { if (selectedBrands.size>1) selectedBrands.delete(bn); }
+      else { if (selectedBrands.size>=3) { const it = selectedBrands.values(); selectedBrands.delete(it.next().value); } selectedBrands.add(bn); }
+      renderBrandTable();
+      renderBrandRadar();
+    });
+  });
+}
+
+function renderBrandRadar() {
+  const selBrands = MOCK.brands.filter(b => selectedBrands.has(b.brand_name));
+  const colors = ['#667eea','#f5576c','#43e97b'];
+  const dims = ['avg_satisfaction','avg_loyalty','avg_perceived_value','avg_perceived_quality','avg_brand_image'];
+  const labels = ['满意度','忠诚度','感知价值','感知质量','品牌形象'];
+
+  if (brandRadarChart) brandRadarChart.destroy();
+  brandRadarChart = new Chart(document.getElementById('chartBrandRadar'), {
+    type: 'radar', data: { labels, datasets: selBrands.map((b,i) => ({
+      label:b.brand_name+' ('+b.brand_type+')', data:dims.map(d=>b[d]),
+      borderColor:colors[i], backgroundColor:colors[i]+'20', pointBackgroundColor:colors[i], borderWidth:2
+    }))},
+    options: { responsive:true, maintainAspectRatio:false, scales:{r:{min:5,max:9,suggestedMax:9,ticks:{stepSize:1}}}, plugins:{legend:{position:'bottom'}} }
+  });
+}
+
+// ── 质量分析 ──────────────────────────────────────────────────
+function renderQuality() {
+  // 国别按钮
+  const countries = ['全部', ...MOCK.qualityRadar.datasets.map(d=>d.country)];
+  document.getElementById('countryBtns').innerHTML = countries.map((c,i) =>
+    `<button class="btn btn-outline-primary ${i===0?'active':''}" data-country="${c}" onclick="switchCountry('${c}',this)">${c}</button>`
+  ).join('');
+  switchCountry('全部', document.querySelector('#countryBtns button'));
+  renderHeatmap();
+}
+
+function switchCountry(country, btn) {
+  document.querySelectorAll('#countryBtns button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const labels = MOCK.qualityRadar.labels;
+  let actual, expected;
+
+  if (country === '全部') {
+    const all = MOCK.qualityRadar.datasets;
+    actual = labels.map((_, i) => all.reduce((s,d)=>s+d.values[i],0)/all.length);
+  } else {
+    const ds = MOCK.qualityRadar.datasets.find(d=>d.country===country);
+    actual = ds ? ds.values : labels.map(()=>0);
+  }
+  expected = MOCK.expectedQuality.expected;
+
+  // 雷达图: 实际 vs 预期
+  if (window._radarChart) window._radarChart.destroy();
+  window._radarChart = new Chart(document.getElementById('chartQualityRadar'), {
+    type: 'radar', data: { labels, datasets:[
+      {label:'实际评分',data:actual,borderColor:'#667eea',backgroundColor:'#667eea20',borderWidth:2},
+      {label:'预期评分',data:expected,borderColor:'#f5576c',backgroundColor:'#f5576c20',borderWidth:2,borderDash:[5,5]},
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, scales:{r:{min:5,max:9,suggestedMax:9,ticks:{stepSize:1}}}, plugins:{legend:{position:'bottom'}} }
+  });
+
+  // 差值条形图
+  const gaps = actual.map((a,i) => (a - expected[i]).toFixed(2));
+  if (window._gapChart) window._gapChart.destroy();
+  window._gapChart = new Chart(document.getElementById('chartQualityGap'), {
+    type: 'bar', data: { labels, datasets:[{
+      data:gaps, backgroundColor:gaps.map(g=>g>=0?'#43e97b':'#f5576c'), borderRadius:4
+    }]},
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{title:{display:true,text:'差值'}}} }
+  });
+}
+
+function renderHeatmap() {
+  const hm = MOCK.heatmap;
+  const maxVal = Math.max(...hm.matrix.flat());
+  const cellW = 70;
+  let html = '<div style="overflow-x:auto"><table class="table table-sm table-bordered mb-0" style="width:auto"><thead><tr><th style="min-width:80px">品牌</th>';
+  hm.subsystems.forEach(s => { html += `<th style="width:${cellW}px;font-size:.8rem;text-align:center">${s}</th>`; });
+  html += '</tr></thead><tbody>';
+  hm.brands.forEach((b,i) => {
+    html += `<tr><td style="font-size:.85rem;font-weight:600">${b.name}<br><small class="text-muted">${b.type} | n=${b.total}</small></td>`;
+    hm.matrix[i].forEach((v,j) => {
+      const intensity = Math.round(v / maxVal * 100);
+      const r = 255 - Math.round(intensity*1.8);
+      const g = 255 - Math.round(intensity*0.6);
+      html += `<td style="background:rgb(255,${g},${r});text-align:center;font-size:.8rem;font-weight:600">${v.toFixed(2)}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('heatmapContainer').innerHTML = html;
+}
+
+// ── 抱怨分析 ──────────────────────────────────────────────────
+function renderComplaint() {
+  const comp = MOCK.complaints;
+  const dist = MOCK.distribution;
+
+  // 饼图
+  new Chart(document.getElementById('chartComplaintPie'), {
+    type: 'doughnut', data: {
+      labels:comp.map(c=>c.complaint_status),
+      datasets:[{data:comp.map(c=>c.respondent_count),backgroundColor:['#43e97b','#f5576c'],borderWidth:0}]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} }
+  });
+
+  // 对比柱状图
+  new Chart(document.getElementById('chartComplaintBar'), {
+    type: 'bar', data: {
+      labels:comp.map(c=>c.complaint_status),
+      datasets:[
+        {label:'满意度',data:comp.map(c=>c.avg_satisfaction),backgroundColor:'#667eea'},
+        {label:'忠诚度',data:comp.map(c=>c.avg_loyalty),backgroundColor:'#f5576c'},
+        {label:'感知价值',data:comp.map(c=>c.avg_perceived_value),backgroundColor:'#4facfe'},
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{y:{min:0,max:9}} }
+  });
+
+  // 满意度分布直方图
+  new Chart(document.getElementById('chartSatDist'), {
+    type: 'bar', data: {
+      labels:dist.map(d=>d.score+'分'),
+      datasets:[{label:'频次',data:dist.map(d=>d.count),backgroundColor:'#667eea',borderRadius:4}]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{title:{display:true,text:'满意度评分'}},y:{title:{display:true,text:'人数'}}} }
+  });
+}
+
+// ── 问卷录入 ──────────────────────────────────────────────────
+let currentStep = 1;
+const qualityLabs = ["智能座舱","智能驾驶辅助","发动机","行驶转向制动","内饰","车身外观","配置及操控设备","音响娱乐导航","空调","座椅","变速箱"];
+
+function renderSurveyForm() {
+  // 品牌下拉
+  const sel = document.getElementById('fBrand');
+  sel.innerHTML = '<option value="">请选择品牌</option>' + MOCK.brands.map(b => `<option value="${b.brand_name}">${b.brand_name} (${b.brand_type} / ${b.brand_country})</option>`).join('');
+  // 质量滑块
+  document.getElementById('qualitySliders').innerHTML = qualityLabs.map((lab,i) =>
+    `<div class="mb-2"><label class="form-label small mb-1">${lab} <span class="range-value" id="qv${i}">8</span></label><input type="range" class="form-range" min="1" max="10" value="8" id="fq${i}" oninput="document.getElementById('qv${i}').textContent=this.value"></div>`
+  ).join('');
+  document.getElementById('surveyForm').onsubmit = handleSubmit;
+}
+
+function nextStep(n) {
+  document.getElementById('step'+currentStep).classList.remove('active');
+  document.getElementById('stepDot'+currentStep).classList.remove('active');
+  document.getElementById('stepDot'+currentStep).classList.add('done');
+  currentStep = n;
+  document.getElementById('step'+currentStep).classList.add('active');
+  document.getElementById('stepDot'+currentStep).classList.add('active');
+}
+
+function prevStep(n) {
+  document.getElementById('step'+currentStep).classList.remove('active');
+  document.getElementById('stepDot'+currentStep).classList.remove('active');
+  currentStep = n;
+  document.getElementById('step'+currentStep).classList.add('active');
+  document.getElementById('stepDot'+currentStep).classList.add('active');
+}
+
+function handleSubmit(e) {
+  e.preventDefault();
+  if (USE_MOCK_DATA) {
+    document.getElementById('successOverlay').style.display = 'flex';
+  } else {
+    // 构建POST数据并发送
+    const brandName = document.getElementById('fBrand').value;
+    const brand = MOCK.brands.find(b=>b.brand_name===brandName);
+    const data = {
+      original_id: Date.now(), gender: document.getElementById('fGender').value,
+      age_group: '25-35', purchase_months: 12, brand_id: MOCK.brands.indexOf(brand)+1,
+      survey_date: new Date().toISOString().split('T')[0],
+      brand_image_1:8,brand_image_2:8,brand_image_3:8,brand_image_4:8,
+      expected_quality_1:8,expected_quality_2:8,
+      perceived_quality_1:parseInt(document.getElementById('fPq').value),
+      perceived_quality_2:parseInt(document.getElementById('fPq').value),
+      perceived_value:parseInt(document.getElementById('fPv').value),
+      satisfaction_1:parseInt(document.getElementById('fSat').value),
+      satisfaction_2:parseInt(document.getElementById('fSat').value),
+      satisfaction_3:parseInt(document.getElementById('fSat').value),
+      loyalty_1:parseInt(document.getElementById('fLoy').value),
+      loyalty_2:parseInt(document.getElementById('fLoy').value),
+      has_complaint:parseInt(document.getElementById('fComplaint').value),
+      complaint_reason:document.getElementById('fComplaintReason').value||'',
+      best_aspect:'', worst_aspect:'',
+    };
+    for (let i=0;i<11;i++) {
+      const v = parseInt(document.getElementById('fq'+i).value);
+      const qkeys = ['cockpit_quality','driving_assist_quality','engine_quality','steering_quality','interior_quality','exterior_quality','equipment_quality','audio_quality','ac_quality','seat_quality','transmission_quality'];
+      data[qkeys[i]] = v;
+      data[qkeys[i].replace('_quality','_expected')] = v;
+      data[qkeys[i].replace('_quality','_faults')] = 0;
+    }
+    fetch(API_BASE+'/survey/insert', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(r=>r.json())
+      .then(json => {
+        if (json.code===200) document.getElementById('successOverlay').style.display='flex';
+        else alert('提交失败: '+json.message);
+      })
+      .catch(err => alert('网络错误: '+err.message));
+  }
+}
+
+function closeSuccess() {
+  document.getElementById('successOverlay').style.display = 'none';
+  document.getElementById('surveyForm').reset();
+  currentStep = 1;
+  document.querySelectorAll('.form-step').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.step-dot').forEach(d=>{d.classList.remove('active','done')});
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('stepDot1').classList.add('active');
+  document.getElementById('complaintReasonGroup').style.display = 'none';
+  renderSurveyForm();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  初始化
+// ═══════════════════════════════════════════════════════════════
+renderOverview();
+renderSurveyForm();
+</script>
+</body>
+</html>
